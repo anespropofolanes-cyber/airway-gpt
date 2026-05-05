@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>氣道危機訓練 v5｜直覺決策版</title>
+<style>
+:root{
+  --bg:#0d1117;
+  --card:#151b24;
+  --card2:#1d2633;
+  --line:#334155;
+  --text:#eef3f8;
+  --muted:#aeb8c5;
+  --blue:#4da3ff;
+  --green:#72e6b5;
+  --red:#ff7a7a;
+  --yellow:#ffd166;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:linear-gradient(180deg,#0b1017,#111923);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","Microsoft JhengHei",sans-serif;
+  line-height:1.7;
+}
+.app{
+  max-width:760px;
+  margin:0 auto;
+  padding:18px;
+}
+.topbar{
+  position:sticky;
+  top:0;
+  z-index:10;
+  background:rgba(13,17,23,.95);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.topbar-inner{
+  max-width:760px;
+  margin:0 auto;
+  padding:12px 18px;
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  align-items:center;
+}
+.title{
+  font-weight:800;
+  letter-spacing:.03em;
+}
+.status{
+  font-size:13px;
+  color:var(--muted);
+}
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:20px;
+  padding:22px;
+  margin:16px 0;
+  box-shadow:0 12px 30px rgba(0,0,0,.25);
+}
+h1,h2,h3{line-height:1.35;margin-top:0}
+h1{font-size:28px;margin-bottom:10px}
+h2{font-size:22px;color:var(--blue);margin-bottom:12px}
+h3{font-size:18px;margin-bottom:8px}
+p{margin:8px 0}
+.small{font-size:14px;color:var(--muted)}
+.badge{
+  display:inline-block;
+  font-size:13px;
+  color:var(--blue);
+  border:1px solid var(--blue);
+  border-radius:999px;
+  padding:4px 10px;
+  margin-bottom:10px;
+}
+.memory{
+  font-size:24px;
+  font-weight:900;
+  color:var(--green);
+  margin:8px 0 14px;
+}
+.scenario{
+  background:var(--card2);
+  border:1px solid var(--line);
+  border-left:5px solid var(--blue);
+  border-radius:16px;
+  padding:16px;
+  margin:14px 0;
+}
+button{
+  width:100%;
+  min-height:50px;
+  padding:14px 16px;
+  margin:8px 0;
+  border-radius:15px;
+  border:1px solid var(--line);
+  background:var(--card2);
+  color:var(--text);
+  font-size:16px;
+  text-align:left;
+  cursor:pointer;
+}
+button:hover{border-color:var(--blue)}
+.primary{
+  background:var(--blue);
+  color:#07111c;
+  font-weight:900;
+  text-align:center;
+}
+.secondary{
+  background:transparent;
+  color:var(--blue);
+  border-color:var(--blue);
+  text-align:center;
+}
+.ghost{
+  background:transparent;
+  color:var(--muted);
+  text-align:center;
+}
+.hidden{display:none!important}
+.feedback{
+  display:none;
+  padding:16px;
+  border-radius:16px;
+  background:#0e151d;
+  border:1px solid var(--line);
+  margin-top:14px;
+}
+.good{border-left:5px solid var(--green)}
+.bad{border-left:5px solid var(--red)}
+.warn{border-left:5px solid var(--yellow)}
+.progress{
+  display:flex;
+  gap:5px;
+  margin:14px 0 4px;
+}
+.dot{
+  flex:1;
+  height:5px;
+  background:var(--card2);
+  border-radius:999px;
+}
+.dot.done{background:var(--green)}
+.dot.now{background:var(--blue)}
+.monitor{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin:14px 0;
+}
+.vital{
+  background:#081018;
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:14px;
+}
+.vital-label{
+  color:var(--muted);
+  font-size:13px;
+}
+.vital-value{
+  font-size:32px;
+  font-weight:900;
+}
+.low{color:var(--red)}
+.options button[disabled]{
+  opacity:.65;
+  cursor:default;
+}
+.option-correct{
+  border-color:var(--green)!important;
+  background:rgba(114,230,181,.12)!important;
+}
+.option-wrong{
+  border-color:var(--red)!important;
+  background:rgba(255,122,122,.12)!important;
+}
+.result-score{
+  font-size:52px;
+  font-weight:900;
+  color:var(--blue);
+  line-height:1;
+}
+.report-item{
+  background:var(--card2);
+  border:1px solid var(--line);
+  border-radius:15px;
+  padding:14px;
+  margin:10px 0;
+}
+.k{
+  display:inline-block;
+  color:var(--green);
+  border:1px solid rgba(114,230,181,.35);
+  background:rgba(114,230,181,.08);
+  border-radius:999px;
+  padding:2px 8px;
+  margin:2px;
+}
+@media(max-width:640px){
+  .topbar-inner{align-items:flex-start;flex-direction:column}
+  h1{font-size:25px}
+  .memory{font-size:21px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="title">氣道危機訓練 v5</div>
+    <div class="status" id="status">直覺決策版</div>
+  </div>
+</header>
+
+<main class="app">
+  <section id="home" class="card">
+    <span class="badge">超直覺版</span>
+    <h1>氣道危機訓練</h1>
+    <p>打開後直接開始。每題只有一個核心觀念：提示一句、看情境、做選擇、看回饋。</p>
+    <div class="scenario">
+      <strong>訓練目標</strong>
+      <p>學會在氣道危機中維持氧合、避免重複無效嘗試，並在正確時機通報醫師。</p>
+    </div>
+    <button class="primary" onclick="startGame()">開始訓練</button>
+    <button class="secondary" onclick="showMemoryCards()">先看背誦卡</button>
+  </section>
+
+  <section id="game" class="hidden"></section>
+  <section id="memoryPage" class="hidden"></section>
+  <section id="result" class="hidden"></section>
+</main>
+
+<script>
+const questions = [
+  {
+    concept:"LEMON 氣道評估",
+    memory:"看、量、分類、找阻塞、看脖子",
+    scenario:"58歲男性，BMI 38，打鼾明顯，Mallampati IV，頸部粗短。準備接受全身麻醉。",
+    ask:"誘導前，你最應該做什麼？",
+    options:[
+      {text:"提醒疑似困難氣道，確認 VL、bougie、SGA、抽吸、氧氣與支援人力",correct:true},
+      {text:"目前 SpO₂ 正常，所以不需要特別準備",correct:false},
+      {text:"等插管失敗後再推出困難氣道車",correct:false}
+    ],
+    why:"Mallampati IV、肥胖、OSA 與頸部粗短都是警訊。誘導前先準備，比危機後補救更安全。",
+    error:"術前風險辨識不是為了預測百分之百會失敗，而是為了讓團隊先準備好備援。",
+    startSpo2:96, dropEvery:7, reportThreshold:92
+  },
+  {
+    concept:"氧合優先",
+    memory:"先救氧合，不急著插管",
+    scenario:"誘導後 SpO₂ 從 98% 降到 94%，胸廓起伏差，面罩通氣不順。",
+    ask:"第一步最合理的處置是？",
+    options:[
+      {text:"重新擺位、確認面罩密合、雙手面罩通氣、OPA/NPA，並呼叫協助",correct:true},
+      {text:"立刻反覆嘗試插管",correct:false},
+      {text:"先等看看 SpO₂ 會不會自己回升",correct:false}
+    ],
+    why:"低氧初期最重要的是恢復有效通氣。沒有確認通氣就急著插管，可能快速走向 CICO。",
+    error:"氣道危機中，等待與重複無效嘗試都會讓氧合儲備下降。",
+    startSpo2:94, dropEvery:5, reportThreshold:92
+  },
+  {
+    concept:"困難面罩通氣",
+    memory:"密合、擺位、輔助氣道、第二人",
+    scenario:"面罩漏氣，胸廓起伏不佳，EtCO₂ 波形不明顯。",
+    ask:"你會怎麼改善通氣？",
+    options:[
+      {text:"重新擺位、雙手面罩、放置 OPA/NPA、請第二人協助，並觀察 EtCO₂",correct:true},
+      {text:"繼續單手硬壓面罩",correct:false},
+      {text:"只增加氧氣流量，不處理漏氣與阻塞",correct:false}
+    ],
+    why:"困難面罩通氣要先處理基本問題：密合、阻塞、擺位與人力協助。EtCO₂ 是確認通氣的重要線索。",
+    error:"只增加氧氣流量或單手硬壓，常常沒有真正解決漏氣與氣道阻塞。",
+    startSpo2:93, dropEvery:5, reportThreshold:92
+  },
+  {
+    concept:"Plan A / B / C / D",
+    memory:"插管失敗，先救氧合",
+    scenario:"第一次插管失敗，SpO₂ 93%，面罩可勉強通氣。",
+    ask:"下一步最安全的是？",
+    options:[
+      {text:"重新氧合，準備 VL/bougie，請有經驗者協助，限制嘗試次數",correct:true},
+      {text:"同一方式連續嘗試多次",correct:false},
+      {text:"等 SpO₂ 很低再叫人",correct:false}
+    ],
+    why:"插管失敗後要停止無效重複嘗試，先恢復氧合，再改變策略。每一次嘗試都會消耗氧氣儲備。",
+    error:"困難氣道中最危險的行為之一，就是一直重複同一個失敗策略。",
+    startSpo2:93, dropEvery:4, reportThreshold:92
+  },
+  {
+    concept:"RSI 時序軸",
+    memory:"預氧、給藥、肌鬆、不通氣、插管、確認",
+    scenario:"急診病人，最後進食時間不明，疑似飽胃，需要全身麻醉。",
+    ask:"RSI 前最不能漏掉的是？",
+    options:[
+      {text:"預氧、抽吸、困難氣道備援、藥物確認，並準備以 EtCO₂ 確認插管",correct:true},
+      {text:"為了求快，不需要完整預氧",correct:false},
+      {text:"插管後只看胸廓起伏，不需要 EtCO₂",correct:false}
+    ],
+    why:"RSI 不是單純快，而是完整準備後縮短無保護氣道時間。EtCO₂ 是確認氣管內位置的重要依據。",
+    error:"越急越要確認基本安全。預氧、抽吸與備援是 RSI 的安全骨架。",
+    startSpo2:94, dropEvery:4, reportThreshold:92
+  },
+  {
+    concept:"SGA 下一線策略",
+    memory:"SGA 是救氧合，不是認輸",
+    scenario:"插管失敗，面罩通氣不佳，SpO₂ 90%。",
+    ask:"此時最合理的下一步是？",
+    options:[
+      {text:"放置 SGA、呼叫協助、重新評估氧合，準備下一線策略",correct:true},
+      {text:"繼續反覆嘗試插管",correct:false},
+      {text:"忽略 SpO₂ 下降，繼續原計畫",correct:false}
+    ],
+    why:"插管失敗且氧合下降時，SGA 可作為恢復氧合的重要下一線工具。先救氧合，再決定後續策略。",
+    error:"SpO₂ 90% 已是高風險狀態，不能繼續消耗時間在無效嘗試。",
+    startSpo2:90, dropEvery:4, reportThreshold:92
+  },
+  {
+    concept:"SBAR 通報",
+    memory:"現況、背景、評估、請求",
+    scenario:"SpO₂ 91%，面罩通氣仍不佳。已調整姿勢、使用 OPA、雙手面罩，但改善有限。",
+    ask:"哪一個回報最完整？",
+    options:[
+      {text:"S：SpO₂ 下降且通氣困難。B：疑似困難氣道。A：已擺位、OPA、雙手面罩仍不佳。R：請立即到場，準備 SGA/VL/bougie。",correct:true},
+      {text:"醫師快來一下",correct:false},
+      {text:"病人怪怪的",correct:false}
+    ],
+    why:"SBAR 能讓危機回報更清楚，幫助團隊快速進入正確處置。",
+    error:"危機中只說『快來』或『怪怪的』不夠，應回報現況、背景、已做處置與需要的支援。",
+    startSpo2:91, dropEvery:5, reportThreshold:92
+  },
+  {
+    concept:"DAS 拔管評估",
+    memory:"拔管不是結束，是第二次氣道挑戰",
+    scenario:"頭頸手術後，術中插管困難，手術時間長，病人疑似氣道水腫。",
+    ask:"拔管前最應該提醒團隊什麼？",
+    options:[
+      {text:"再插管會困難嗎？病人能維持氣道嗎？如果失敗，有備案嗎？",correct:true},
+      {text:"手術結束就可以拔管",correct:false},
+      {text:"只要血壓穩定就可以拔管",correct:false}
+    ],
+    why:"高風險拔管需要策略，例如 awake extubation、AEC、SGA bridge 或 ENT standby。",
+    error:"拔管不是流程結束。對高風險氣道病人，拔管本身就是第二次氣道挑戰。",
+    startSpo2:95, dropEvery:6, reportThreshold:92
+  }
+];
+
+let index = 0;
+let score = 0;
+let answered = false;
+let timer = null;
+let timeLeft = 35;
+let spo2 = 96;
+let selectedAnswers = [];
+
+function $(id){return document.getElementById(id)}
+function hideAll(){
+  $("home").classList.add("hidden");
+  $("game").classList.add("hidden");
+  $("memoryPage").classList.add("hidden");
+  $("result").classList.add("hidden");
+}
+function setStatus(text){$("status").textContent = text}
+function startGame(){
+  index = 0;
+  score = 0;
+  selectedAnswers = [];
+  hideAll();
+  $("game").classList.remove("hidden");
+  renderQuestion();
+}
+function progressHtml(){
+  return `<div class="progress">` + questions.map((_,i)=>{
+    let cls = i < index ? "done" : i === index ? "now" : "";
+    return `<div class="dot ${cls}"></div>`;
+  }).join("") + `</div>`;
+}
+function renderQuestion(){
+  stopTimer();
+  answered = false;
+  const q = questions[index];
+  timeLeft = 35;
+  spo2 = q.startSpo2;
+  setStatus(`第 ${index+1} / ${questions.length} 題`);
+  $("game").innerHTML = `
+    <div class="card">
+      <span class="badge">第 ${index+1} 題 / 共 ${questions.length} 題</span>
+      ${progressHtml()}
+      <h2>${q.concept}</h2>
+      <div class="memory">${q.memory}</div>
+
+      <div class="scenario">
+        <strong>情境</strong>
+        <p>${q.scenario}</p>
+      </div>
+
+      <div class="monitor">
+        <div class="vital">
+          <div class="vital-label">SpO₂</div>
+          <div class="vital-value" id="spo2">${spo2}%</div>
+        </div>
+        <div class="vital">
+          <div class="vital-label">決策時間</div>
+          <div class="vital-value" id="time">${timeLeft}</div>
+        </div>
+      </div>
+
+      <h3>${q.ask}</h3>
+      <div class="options">
+        ${q.options.map((op,i)=>`<button id="op${i}" onclick="choose(${i})">${op.text}</button>`).join("")}
+      </div>
+
+      <div id="feedback" class="feedback"></div>
+      <button id="nextBtn" class="primary hidden" onclick="nextQuestion()">下一題</button>
+      <button class="ghost" onclick="showResult()">結束並看結果</button>
+    </div>
+  `;
+  timer = setInterval(()=>{
+    timeLeft--;
+    if(timeLeft % q.dropEvery === 0 && spo2 > 84) spo2--;
+    updateMonitor(q);
+    if(timeLeft <= 0 && !answered){
+      choose(-1);
+    }
+  },1000);
+}
+function updateMonitor(q){
+  if(!$("time")) return;
+  $("time").textContent = timeLeft;
+  $("spo2").textContent = spo2 + "%";
+  if(spo2 < q.reportThreshold) $("spo2").classList.add("low");
+  else $("spo2").classList.remove("low");
+}
+function choose(choice){
+  if(answered) return;
+  answered = true;
+  stopTimer();
+  const q = questions[index];
+  const fb = $("feedback");
+  const buttons = q.options.map((_,i)=>$("op"+i));
+  buttons.forEach(btn => btn.disabled = true);
+
+  let correct = false;
+  if(choice >= 0){
+    correct = q.options[choice].correct;
+    buttons[choice].classList.add(correct ? "option-correct" : "option-wrong");
+  }
+  q.options.forEach((op,i)=>{
+    if(op.correct) buttons[i].classList.add("option-correct");
+  });
+
+  let timeBonus = timeLeft >= 24 ? 2 : timeLeft >= 12 ? 1 : 0;
+  let spo2Penalty = spo2 < q.reportThreshold ? 1 : 0;
+  let point = correct ? 10 + timeBonus - spo2Penalty : 0;
+  score += Math.max(0, point);
+
+  selectedAnswers.push({
+    concept:q.concept,
+    correct,
+    point:Math.max(0, point),
+    missed:choice === -1
+  });
+
+  fb.style.display = "block";
+  fb.className = "feedback " + (correct ? "good" : "bad");
+  fb.innerHTML = correct ? `
+    <h3>正確</h3>
+    <p>${q.why}</p>
+    <p class="small">本題得分：${Math.max(0, point)} 分</p>
+  ` : `
+    <h3>${choice === -1 ? "時間到" : "需要修正"}</h3>
+    <p>${q.error}</p>
+    <p><strong>正確觀念：</strong>${q.why}</p>
+  `;
+
+  $("nextBtn").classList.remove("hidden");
+  if(index === questions.length - 1) $("nextBtn").textContent = "完成訓練，看結果";
+}
+function nextQuestion(){
+  if(index < questions.length - 1){
+    index++;
+    renderQuestion();
+  }else{
+    showResult();
+  }
+}
+function showMemoryCards(){
+  stopTimer();
+  hideAll();
+  $("memoryPage").classList.remove("hidden");
+  setStatus("背誦卡");
+  const unique = [];
+  questions.forEach(q=>{
+    if(!unique.find(x=>x.concept===q.concept)) unique.push(q);
+  });
+  $("memoryPage").innerHTML = `
+    <div class="card">
+      <span class="badge">背誦卡</span>
+      <h1>氣道核心觀念</h1>
+      <p>先背一句話就好。進入題目後，再把觀念用在臨床情境。</p>
+      ${unique.map(q=>`
+        <div class="report-item">
+          <h3>${q.concept}</h3>
+          <div class="memory">${q.memory}</div>
+        </div>
+      `).join("")}
+      <button class="primary" onclick="startGame()">開始訓練</button>
+      <button class="secondary" onclick="goHome()">回首頁</button>
+    </div>
+  `;
+}
+function showResult(){
+  stopTimer();
+  hideAll();
+  $("result").classList.remove("hidden");
+  setStatus("訓練結果");
+  const maxScore = questions.length * 12;
+  const percent = Math.round(score / maxScore * 100);
+  const correctCount = selectedAnswers.filter(x=>x.correct).length;
+  let weak = selectedAnswers.filter(x=>!x.correct).map(x=>x.concept);
+  if(weak.length === 0) weak = ["目前沒有明顯弱點，建議進入更快倒數版本"];
+
+  $("result").innerHTML = `
+    <div class="card">
+      <span class="badge">訓練結果</span>
+      <h1>本次完成</h1>
+      <div class="result-score">${percent} 分</div>
+      <p class="small">答對 ${correctCount} / ${selectedAnswers.length} 題。分數含反應速度與低氧風險扣分。</p>
+
+      <h2>你這次需要加強</h2>
+      ${weak.map(w=>`<div class="report-item">${w}</div>`).join("")}
+
+      <h2>請帶走這 6 句</h2>
+      <ol>
+        <li><span class="k">LEMON</span> 看、量、分類、找阻塞、看脖子。</li>
+        <li><span class="k">氧合優先</span> 先救氧合，不急著插管。</li>
+        <li><span class="k">面罩通氣</span> 密合、擺位、輔助氣道、第二人。</li>
+        <li><span class="k">Plan A/B/C/D</span> 插管失敗，先救氧合。</li>
+        <li><span class="k">RSI</span> 預氧、給藥、肌鬆、不通氣、插管、確認。</li>
+        <li><span class="k">DAS 拔管</span> 拔管不是結束，是第二次氣道挑戰。</li>
+      </ol>
+
+      <button class="primary" onclick="startGame()">重新訓練</button>
+      <button class="secondary" onclick="showMemoryCards()">看背誦卡</button>
+      <button class="ghost" onclick="goHome()">回首頁</button>
+    </div>
+  `;
+}
+function goHome(){
+  stopTimer();
+  hideAll();
+  $("home").classList.remove("hidden");
+  setStatus("直覺決策版");
+}
+function stopTimer(){
+  if(timer) clearInterval(timer);
+  timer = null;
+}
+</script>
+</body>
+</html>
